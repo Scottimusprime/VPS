@@ -1,0 +1,2262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Starheart Survivors (Tech Demo)</title>
+  <style>
+    :root{
+      --bg0:#0b0b18;
+      --bg1:#160f2a;
+      --card: rgba(255,255,255,0.12);
+      --card2: rgba(255,255,255,0.18);
+      --stroke: rgba(255,255,255,0.22);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.72);
+      --pink: #ff78b9;
+      --pink2:#ffb3d9;
+      --lav:#bda7ff;
+      --mint:#9ff3e4;
+      --gold:#ffe08a;
+      --danger:#ff5b7d;
+      --ok:#7dffb2;
+      --shadow: rgba(0,0,0,0.35);
+      --radius: 20px;
+      --radius2: 28px;
+    }
+    html,body{
+      margin:0;
+      height:100%;
+      background: radial-gradient(1200px 900px at 30% 20%, #2a164a 0%, var(--bg1) 35%, var(--bg0) 75%);
+      overflow:hidden;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+    #wrap{ position:fixed; inset:0; display:flex; align-items:stretch; justify-content:center; }
+    canvas{ width:100%; height:100%; display:block; }
+
+    .hud{
+      position:fixed; left:0; right:0; top:0;
+      padding: max(10px, env(safe-area-inset-top)) 12px 10px 12px;
+      pointer-events:none;
+      display:flex; gap:10px; justify-content:space-between; align-items:flex-start;
+    }
+    .hud .group{ display:flex; flex-direction:column; gap:8px; min-width: 160px; }
+    .pill{
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.10));
+      border: 1px solid var(--stroke);
+      box-shadow: 0 10px 30px var(--shadow);
+      border-radius: 999px;
+      padding: 8px 10px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display:flex; align-items:center; gap:8px;
+    }
+    .pill small{ color: var(--muted); font-weight:600; letter-spacing:0.02em; }
+    .pill b{ font-weight:800; }
+    .bar{
+      width: 220px;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.10);
+      border:1px solid rgba(255,255,255,0.18);
+      overflow:hidden;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+    }
+    .bar > i{
+      display:block; height:100%;
+      width:50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--pink), var(--lav));
+      box-shadow: 0 0 14px rgba(255,120,185,0.55);
+    }
+    .bar.xp > i{
+      background: linear-gradient(90deg, var(--mint), var(--gold));
+      box-shadow: 0 0 14px rgba(159,243,228,0.55);
+    }
+    .hudRight{ align-items:flex-end; text-align:right; }
+
+    .bottomUI{
+      position:fixed; left:0; right:0; bottom:0;
+      padding: 10px 12px max(12px, env(safe-area-inset-bottom)) 12px;
+      display:flex; justify-content:space-between; align-items:flex-end;
+      pointer-events:none;
+      gap:10px;
+    }
+    .btnRow{ display:flex; gap:10px; pointer-events:auto; }
+    .btn{
+      user-select:none;
+      border-radius: 999px;
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.10));
+      box-shadow: 0 12px 26px var(--shadow);
+      color: var(--text);
+      padding: 12px 14px;
+      font-weight:800;
+      letter-spacing:0.01em;
+      display:inline-flex; align-items:center; gap:10px;
+      cursor:pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .btn:active{ transform: translateY(1px); }
+    .btn .dot{
+      width:10px; height:10px; border-radius:999px;
+      background: var(--pink);
+      box-shadow: 0 0 14px rgba(255,120,185,0.8);
+    }
+
+    .screen{
+      position:fixed; inset:0;
+      display:none;
+      align-items:center; justify-content:center;
+      padding: 18px;
+      background: radial-gradient(900px 700px at 40% 20%, rgba(255,120,185,0.12) 0%, rgba(189,167,255,0.10) 35%, rgba(0,0,0,0.55) 78%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index:50;
+    }
+    .screen.show{ display:flex; }
+    .card{
+      width:min(520px, 92vw);
+      border-radius: var(--radius2);
+      border:1px solid rgba(255,255,255,0.22);
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.10));
+      box-shadow: 0 22px 60px rgba(0,0,0,0.55);
+      padding: 16px;
+    }
+    .card header{
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom: 10px;
+      gap:12px;
+    }
+    .title{
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing:0.01em;
+      display:flex; align-items:center; gap:10px;
+      flex-wrap:wrap;
+    }
+    .title .badge{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+      font-weight:800;
+    }
+    .sub{
+      color: var(--muted);
+      font-weight:700;
+      line-height:1.35;
+      margin: 6px 0 12px 0;
+    }
+    .grid{ display:grid; grid-template-columns: 1fr; gap:10px; }
+    .bigBtn{
+      width:100%;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,0.22);
+      background: linear-gradient(90deg, rgba(255,120,185,0.18), rgba(189,167,255,0.16));
+      box-shadow: 0 16px 34px rgba(0,0,0,0.35);
+      color: var(--text);
+      padding: 14px 14px;
+      font-weight:900;
+      font-size:16px;
+      cursor:pointer;
+      display:flex; justify-content:space-between; align-items:center;
+      gap:10px;
+    }
+    .bigBtn:active{ transform: translateY(1px); }
+
+    .row{ display:flex; gap:10px; flex-wrap:wrap; }
+    .toggle{
+      flex:1;
+      min-width: 160px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,0.20);
+      background: rgba(255,255,255,0.08);
+      padding: 10px 12px;
+      display:flex; justify-content:space-between; align-items:center;
+      font-weight:800;
+      cursor:pointer;
+      user-select:none;
+    }
+    .toggle i{
+      width:42px; height:24px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.20);
+      background: rgba(0,0,0,0.22);
+      position:relative;
+      display:inline-block;
+      flex:none;
+    }
+    .toggle i::after{
+      content:"";
+      position:absolute; top:2px; left:2px;
+      width:20px; height:20px;
+      border-radius:999px;
+      background: rgba(255,255,255,0.92);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.25);
+      transition: transform 140ms ease;
+    }
+    .toggle.on i{
+      background: rgba(159,243,228,0.22);
+      box-shadow: 0 0 18px rgba(159,243,228,0.25);
+    }
+    .toggle.on i::after{ transform: translateX(18px); }
+
+    .choices{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+      margin-top: 10px;
+    }
+    .choice{
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,0.22);
+      background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.08));
+      padding: 12px;
+      cursor:pointer;
+      user-select:none;
+      display:flex; gap:12px; align-items:center;
+    }
+    .choice:active{ transform: translateY(1px); }
+    .icon{
+      width:44px; height:44px; border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.22);
+      background: radial-gradient(circle at 30% 30%, rgba(255,179,217,0.55), rgba(189,167,255,0.25));
+      box-shadow: 0 0 18px rgba(255,120,185,0.18);
+      display:grid; place-items:center;
+      font-size: 20px;
+      flex:none;
+    }
+    .choice .meta{ flex:1; }
+    .choice .meta .name{ font-weight:900; }
+    .choice .meta .desc{ color: var(--muted); font-weight:700; font-size:13px; margin-top:2px; line-height:1.25; }
+    .choice .tag{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.22);
+      background: rgba(0,0,0,0.16);
+      color: rgba(255,255,255,0.82);
+      font-weight:900;
+      flex:none;
+    }
+
+    #joy{
+      position:fixed;
+      left:0; top:0;
+      width:0; height:0;
+      pointer-events:none;
+      z-index:30;
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+    #joy.show{ opacity: 1; }
+    .joyBase{
+      position:absolute;
+      width:132px; height:132px;
+      margin-left:-66px; margin-top:-66px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.22);
+      background: radial-gradient(circle at 35% 30%, rgba(255,179,217,0.22), rgba(189,167,255,0.12));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .joyKnob{
+      position:absolute;
+      width:64px; height:64px;
+      margin-left:-32px; margin-top:-32px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.22);
+      background: radial-gradient(circle at 35% 30%, rgba(159,243,228,0.65), rgba(255,224,138,0.20));
+      box-shadow: 0 0 22px rgba(159,243,228,0.25), 0 22px 50px rgba(0,0,0,0.35);
+    }
+    .hint{
+      color: rgba(255,255,255,0.78);
+      font-weight:800;
+      font-size:13px;
+    }
+
+    #dbg{
+      position:fixed; left:10px; bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index:25;
+      padding: 8px 10px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.20);
+      background: rgba(0,0,0,0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font: 12px/1.25 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      color: rgba(255,255,255,0.86);
+      display:none;
+      pointer-events:none;
+      white-space: pre;
+    }
+    #dbg.show{ display:block; }
+
+    @media (max-width: 420px){
+      .bar{ width: 190px; }
+      .hud .group{ min-width: 140px; }
+      .btn{ padding: 11px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap"><canvas id="c"></canvas></div>
+
+  <div class="hud" id="hud">
+    <div class="group">
+      <div class="pill">
+        <span class="dot" style="background:var(--danger); box-shadow:0 0 14px rgba(255,91,125,0.8)"></span>
+        <small>HP</small>
+        <b id="hpTxt">—</b>
+      </div>
+      <div class="bar"><i id="hpBar"></i></div>
+
+      <div class="pill">
+        <span class="dot" style="background:var(--mint); box-shadow:0 0 14px rgba(159,243,228,0.8)"></span>
+        <small>LV</small>
+        <b id="lvTxt">1</b>
+      </div>
+      <div class="bar xp"><i id="xpBar"></i></div>
+    </div>
+
+    <div class="group hudRight">
+      <div class="pill" style="justify-content:flex-end;">
+        <small id="waveTxt">Wave 1</small>
+        <span class="dot" style="background:var(--lav); box-shadow:0 0 14px rgba(189,167,255,0.8)"></span>
+        <b id="timeTxt">0:00</b>
+      </div>
+      <div class="pill" style="justify-content:flex-end;">
+        <small>Kills</small>
+        <b id="killsTxt">0</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottomUI">
+    <div class="btnRow">
+      <button class="btn" id="btnPause" aria-label="Pause"><span class="dot"></span>Pause</button>
+      <button class="btn" id="btnSettings" aria-label="Settings"><span class="dot" style="background:var(--gold); box-shadow:0 0 14px rgba(255,224,138,0.8)"></span>Settings</button>
+    </div>
+    <div class="btnRow">
+      <button class="btn" id="btnDebug" aria-label="Toggle Debug"><span class="dot" style="background:rgba(255,255,255,0.85); box-shadow:0 0 14px rgba(255,255,255,0.35)"></span>Debug</button>
+    </div>
+  </div>
+
+  <div id="joy">
+    <div class="joyBase" id="joyBase"></div>
+    <div class="joyKnob" id="joyKnob"></div>
+  </div>
+
+  <div id="dbg"></div>
+
+  <div class="screen show" id="screenTitle">
+    <div class="card">
+      <header>
+        <div class="title">✨ Starheart Survivors <span class="badge">Tech Demo</span></div>
+      </header>
+      <div class="sub">
+        A cute pastel magical-girl survivors-style demo: auto-attacks, swarms, sparkly XP, and level-up choices.
+        <div style="margin-top:8px" class="hint">Move: WASD/Arrows or touch-drag anywhere to spawn a stick 🌸</div>
+      </div>
+
+      <div class="grid">
+        <button class="bigBtn" id="btnStart">Start Run <span>▶</span></button>
+        <button class="bigBtn" id="btnHow">Quick Controls <span>🎮</span></button>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="row">
+        <div class="toggle" id="togSfx"><span>Sound</span><i></i></div>
+        <div class="toggle" id="togReduce"><span>Reduced Motion</span><i></i></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="toggle" id="togShake"><span>Screen Shake</span><i></i></div>
+        <div class="toggle" id="togDmg"><span>Damage Numbers</span><i></i></div>
+      </div>
+
+      <div class="sub" style="margin-top:12px">
+        Best Time: <b id="bestTimeTxt">—</b> · Best Level: <b id="bestLvTxt">—</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screenPause">
+    <div class="card">
+      <header>
+        <div class="title">⏸ Paused <span class="badge" id="pauseWaveBadge">Wave</span></div>
+      </header>
+      <div class="grid">
+        <button class="bigBtn" id="btnResume">Resume <span>▶</span></button>
+        <button class="bigBtn" id="btnRestart">Restart <span>↻</span></button>
+        <button class="bigBtn" id="btnQuit">Quit to Title <span>⌂</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screenSettings">
+    <div class="card">
+      <header>
+        <div class="title">⚙ Settings <span class="badge">Saved</span></div>
+        <button class="btn" id="btnCloseSettings" style="pointer-events:auto;">Close</button>
+      </header>
+      <div class="row">
+        <div class="toggle" id="togSfx2"><span>Sound</span><i></i></div>
+        <div class="toggle" id="togReduce2"><span>Reduced Motion</span><i></i></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="toggle" id="togShake2"><span>Screen Shake</span><i></i></div>
+        <div class="toggle" id="togDmg2"><span>Damage Numbers</span><i></i></div>
+      </div>
+      <div class="sub" style="margin-top:12px">
+        Tip: Reduced Motion lowers particle count and smooths screen shake. Sound uses WebAudio beeps.
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screenLevel">
+    <div class="card">
+      <header>
+        <div class="title">💖 Level Up! <span class="badge" id="lvlBadge">LV</span></div>
+        <button class="btn" id="btnReroll" style="pointer-events:auto;"><span class="dot" style="background:var(--mint); box-shadow:0 0 14px rgba(159,243,228,0.7)"></span>Reroll <b id="rerollTxt">0</b></button>
+      </header>
+      <div class="sub">Choose one magical upgrade ✨</div>
+      <div class="choices" id="choiceList"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="screenOver">
+    <div class="card">
+      <header>
+        <div class="title">🌙 Run Complete <span class="badge" id="overBadge">Game Over</span></div>
+      </header>
+      <div class="sub" id="overStats">—</div>
+      <div class="grid">
+        <button class="bigBtn" id="btnOverRestart">Play Again <span>▶</span></button>
+        <button class="bigBtn" id="btnOverTitle">Back to Title <span>⌂</span></button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Utilities ----------
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (a=0, b=1) => a + Math.random() * (b - a);
+  const randi = (a, b) => (a + Math.floor(Math.random() * (b - a + 1)));
+  const hypot = Math.hypot;
+
+  function formatTime(sec){
+    sec = Math.max(0, Math.floor(sec));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s.toString().padStart(2,'0')}`;
+  }
+
+  // ---------- Local storage ----------
+  const LS_KEY = 'starheart_survivors_demo_v1';
+  const defaults = {
+    sfx: true,
+    reducedMotion: false,
+    screenShake: true,
+    damageNumbers: false,
+    bestTime: 0,
+    bestLevel: 0
+  };
+  const settings = loadSettings();
+  function loadSettings(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return {...defaults};
+      const obj = JSON.parse(raw);
+      return {...defaults, ...obj};
+    }catch(e){
+      return {...defaults};
+    }
+  }
+  function saveSettings(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(settings)); }catch(e){}
+  }
+
+  // ---------- Canvas / DPR ----------
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let W=0, H=0, DPR=1;
+  function resize(){
+    DPR = Math.min(2.0, window.devicePixelRatio || 1);
+    W = Math.floor(window.innerWidth);
+    H = Math.floor(window.innerHeight);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize, {passive:true});
+  resize();
+
+  // ---------- UI refs ----------
+  const hpTxt = document.getElementById('hpTxt');
+  const hpBar = document.getElementById('hpBar');
+  const lvTxt = document.getElementById('lvTxt');
+  const xpBar = document.getElementById('xpBar');
+  const timeTxt = document.getElementById('timeTxt');
+  const waveTxt = document.getElementById('waveTxt');
+  const killsTxt = document.getElementById('killsTxt');
+
+  const dbg = document.getElementById('dbg');
+  const btnDebug = document.getElementById('btnDebug');
+
+  const screenTitle = document.getElementById('screenTitle');
+  const screenPause = document.getElementById('screenPause');
+  const screenSettings = document.getElementById('screenSettings');
+  const screenLevel = document.getElementById('screenLevel');
+  const screenOver = document.getElementById('screenOver');
+
+  const btnStart = document.getElementById('btnStart');
+  const btnHow = document.getElementById('btnHow');
+  const btnPause = document.getElementById('btnPause');
+  const btnSettings = document.getElementById('btnSettings');
+
+  const btnResume = document.getElementById('btnResume');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnQuit = document.getElementById('btnQuit');
+  const btnCloseSettings = document.getElementById('btnCloseSettings');
+
+  const btnReroll = document.getElementById('btnReroll');
+  const rerollTxt = document.getElementById('rerollTxt');
+  const lvlBadge = document.getElementById('lvlBadge');
+  const choiceList = document.getElementById('choiceList');
+
+  const overStats = document.getElementById('overStats');
+  const btnOverRestart = document.getElementById('btnOverRestart');
+  const btnOverTitle = document.getElementById('btnOverTitle');
+
+  const bestTimeTxt = document.getElementById('bestTimeTxt');
+  const bestLvTxt = document.getElementById('bestLvTxt');
+
+  const pauseWaveBadge = document.getElementById('pauseWaveBadge');
+
+  // Toggles (title + settings)
+  const togSfx = document.getElementById('togSfx');
+  const togReduce = document.getElementById('togReduce');
+  const togShake = document.getElementById('togShake');
+  const togDmg = document.getElementById('togDmg');
+  const togSfx2 = document.getElementById('togSfx2');
+  const togReduce2 = document.getElementById('togReduce2');
+  const togShake2 = document.getElementById('togShake2');
+  const togDmg2 = document.getElementById('togDmg2');
+
+  // Joystick elements
+  const joy = document.getElementById('joy');
+  const joyBase = document.getElementById('joyBase');
+  const joyKnob = document.getElementById('joyKnob');
+
+  // ---------- Audio (WebAudio, no external assets) ----------
+  const Audio = (() => {
+    let ac = null;
+    function ensure(){
+      if(ac) return ac;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return null;
+      ac = new Ctx();
+      return ac;
+    }
+    function beep(freq=440, dur=0.06, type='sine', gain=0.05){
+      if(!settings.sfx) return;
+      const a = ensure();
+      if(!a) return;
+      if(a.state === 'suspended') a.resume().catch(()=>{});
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(a.destination);
+      const t = a.currentTime;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+    function click(){ beep(620, 0.05, 'triangle', 0.04); }
+    function shoot(){ beep(860, 0.04, 'sine', 0.03); }
+    function pickup(){ beep(980, 0.05, 'sine', 0.04); setTimeout(()=>beep(1320, 0.05, 'sine', 0.035), 40); }
+    function hurt(){ beep(180, 0.08, 'sawtooth', 0.04); }
+    function levelup(){ beep(660,0.08,'triangle',0.045); setTimeout(()=>beep(990,0.09,'triangle',0.05), 70); setTimeout(()=>beep(1320,0.10,'triangle',0.05), 140); }
+    function chest(){ beep(520,0.09,'square',0.04); setTimeout(()=>beep(780,0.09,'square',0.04), 80); setTimeout(()=>beep(1040,0.10,'square',0.04), 160); }
+    return { ensure, click, shoot, pickup, hurt, levelup, chest };
+  })();
+
+  // ---------- Input ----------
+  const keys = new Set();
+  window.addEventListener('keydown', (e) => {
+    keys.add(e.key.toLowerCase());
+    if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
+  }, {passive:false});
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), {passive:true});
+
+  // touch joystick: spawns where you touch; doesn't steal UI touches
+  const joyState = {
+    active:false,
+    id:null,
+    sx:0, sy:0,
+    x:0, y:0,
+    vx:0, vy:0,
+    dead: 10,
+    max: 58,
+  };
+
+  function isOnButton(target){
+    if(!target) return false;
+    return !!(target.closest && target.closest('button, .btn, .bigBtn, .toggle, .choice'));
+  }
+
+  function showJoy(show){
+    joy.classList.toggle('show', show);
+  }
+  function setJoyPos(px, py){
+    joy.style.left = px+'px';
+    joy.style.top = py+'px';
+  }
+  function setKnob(dx, dy){
+    joyKnob.style.left = dx+'px';
+    joyKnob.style.top = dy+'px';
+    joyBase.style.left = '0px';
+    joyBase.style.top = '0px';
+  }
+  function resetJoy(){
+    joyState.active=false;
+    joyState.id=null;
+    joyState.vx=joyState.vy=0;
+    showJoy(false);
+  }
+
+  function updateJoyVector(px, py){
+    const dx = px - joyState.sx;
+    const dy = py - joyState.sy;
+    const dist = Math.hypot(dx,dy);
+    const max = joyState.max;
+    const dead = joyState.dead;
+    let ndx = 0, ndy = 0;
+    let kx = 0, ky = 0;
+    if(dist > 0.0001){
+      const clamped = Math.min(max, dist);
+      const ux = dx / dist;
+      const uy = dy / dist;
+      kx = ux * clamped;
+      ky = uy * clamped;
+      const effective = Math.max(0, clamped - dead) / (max - dead);
+      ndx = ux * effective;
+      ndy = uy * effective;
+    }
+    joyState.vx = ndx;
+    joyState.vy = ndy;
+    setKnob(kx, ky);
+  }
+
+  window.addEventListener('pointerdown', (e) => {
+    if(isOnButton(e.target)) return; // let UI handle it
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+
+    // prefer left half if not mouse; but allow anywhere
+    if(!joyState.active){
+      joyState.active = true;
+      joyState.id = e.pointerId;
+      joyState.sx = e.clientX;
+      joyState.sy = e.clientY;
+      setJoyPos(joyState.sx, joyState.sy);
+      setKnob(0,0);
+      showJoy(true);
+      updateJoyVector(e.clientX, e.clientY);
+    }
+  }, {passive:true});
+
+  window.addEventListener('pointermove', (e) => {
+    if(!joyState.active) return;
+    if(e.pointerId !== joyState.id) return;
+    updateJoyVector(e.clientX, e.clientY);
+  }, {passive:true});
+
+  function endPointer(e){
+    if(!joyState.active) return;
+    if(e.pointerId !== joyState.id) return;
+    resetJoy();
+  }
+  window.addEventListener('pointerup', endPointer, {passive:true});
+  window.addEventListener('pointercancel', endPointer, {passive:true});
+  window.addEventListener('pointerleave', endPointer, {passive:true});
+
+  // ---------- Helpers ----------
+  function vlen(x,y){ return Math.hypot(x,y); }
+  function vnorm(x,y){
+    const d = Math.hypot(x,y);
+    if(d < 1e-6) return [0,0];
+    return [x/d, y/d];
+  }
+
+  // ---------- Simple object pool ----------
+  function makePool(factory, pre=0){
+    const free = [];
+    const used = [];
+    for(let i=0;i<pre;i++) free.push(factory());
+    return {
+      used, free,
+      get(){
+        const o = free.pop() || factory();
+        used.push(o);
+        o._alive = true;
+        return o;
+      },
+      freeObj(o){
+        o._alive = false;
+        const idx = used.indexOf(o);
+        if(idx>=0) used.splice(idx,1);
+        free.push(o);
+      },
+      clear(){
+        while(used.length) free.push(used.pop());
+      }
+    };
+  }
+
+  // ---------- Game State ----------
+  const STATE = { TITLE:0, PLAY:1, PAUSE:2, LEVEL:3, OVER:4, SETTINGS:5 };
+  let gameState = STATE.TITLE;
+
+  // Camera + shake
+  let camX=0, camY=0;
+  let shakeT=0, shakeMag=0, shakeX=0, shakeY=0;
+
+  // Time
+  let lastT = 0;
+  let dt = 0;
+  let runTime = 0;
+  let wave = 1;
+  let kills = 0;
+
+  // Buckets for cheap collision queries
+  const bucketSize = 140;
+  function bkey(ix,iy){ return (ix<<16) ^ (iy & 0xffff); }
+  function bucketIndex(x,y){ return [Math.floor(x/bucketSize), Math.floor(y/bucketSize)]; }
+
+  // ---------- Entities ----------
+  const player = {
+    x:0,y:0,
+    r:14,
+    vx:0,vy:0,
+    hp: 100, maxHp: 100,
+    armor: 0,
+    regen: 0,
+    speed: 210,
+    pickup: 110,
+    might: 1.0,
+    cdr: 0.0,
+    luck: 0.0,
+    level: 1,
+    xp: 0,
+    xpNeed: 25,
+    ifr: 0,
+    flash: 0,
+    weapons: [],
+    passives: [],
+    rerolls: 0,
+  };
+
+  // Weapons: internal state per run
+  const weaponDefs = {
+    bolt: {
+      id:'bolt', name:'Wand Bolt', icon:'🎀',
+      desc:'Fires a cute magic bolt at the nearest enemy.',
+      maxLv: 8,
+      base:{ dmg: 10, cd: 0.85, spd: 520, pierce:0, count:1 },
+      scale:(lv, s)=>({ dmg: s.dmg + (lv-1)*5, cd: Math.max(0.18, s.cd*(1 - 0.06*(lv-1))), spd: s.spd, pierce: (lv>=6?1:0), count: (lv>=4?2:1) })
+    },
+    orbit: {
+      id:'orbit', name:'Orbit Hearts', icon:'💞',
+      desc:'Two orbiting heart-blades circle you and slice enemies.',
+      maxLv: 8,
+      base:{ dmg: 7, radius: 46, speed: 2.2, blades:2 },
+      scale:(lv,s)=>({ dmg: s.dmg + (lv-1)*3, radius: s.radius + (lv-1)*3, speed: s.speed + (lv-1)*0.12, blades: (lv>=5?3:2) })
+    },
+    nova: {
+      id:'nova', name:'Star Nova', icon:'✨',
+      desc:'A magic circle pulses outward and bonks nearby enemies.',
+      maxLv: 8,
+      base:{ dmg: 18, cd: 3.2, radius: 120 },
+      scale:(lv,s)=>({ dmg: s.dmg + (lv-1)*7, cd: Math.max(0.6, s.cd*(1 - 0.07*(lv-1))), radius: s.radius + (lv-1)*12 })
+    }
+  };
+
+  // Passives
+  const passiveDefs = {
+    maxhp:{ id:'maxhp', name:'Heart Charm', icon:'💗', desc:'+Max HP', maxLv:5, apply:(lv)=>({maxHp: 20}) },
+    speed:{ id:'speed', name:'Ribbon Shoes', icon:'👟', desc:'+Move speed', maxLv:5, apply:(lv)=>({speed: 18}) },
+    pickup:{ id:'pickup', name:'Sparkle Magnet', icon:'🧲', desc:'+Pickup radius', maxLv:5, apply:(lv)=>({pickup: 18}) },
+    armor:{ id:'armor', name:'Moon Shield', icon:'🛡️', desc:'+Armor', maxLv:5, apply:(lv)=>({armor: 1}) },
+    might:{ id:'might', name:'Starlight Might', icon:'⭐', desc:'+Damage', maxLv:5, apply:(lv)=>({might: 0.10}) },
+    cdr:{ id:'cdr', name:'Time Twinkle', icon:'⏱️', desc:'Cooldown reduction', maxLv:5, apply:(lv)=>({cdr: 0.06}) },
+    regen:{ id:'regen', name:'Gentle Aura', icon:'🌸', desc:'HP regen', maxLv:5, apply:(lv)=>({regen: 0.35}) },
+  };
+
+  // Pools
+  const enemyPool = makePool(()=>({ _alive:false, x:0,y:0,vx:0,vy:0,r:12,hp:20,maxHp:20,type:'runner',spd:70,dmg:10,hitCd:0, tint:'#ff78b9', t:0, boss:false }), 120);
+  const projPool  = makePool(()=>({ _alive:false, x:0,y:0,vx:0,vy:0,r:6,dmg:10,life:1.4,pierce:0, hit:0, tint:'#9ff3e4' }), 80);
+  const gemPool   = makePool(()=>({ _alive:false, x:0,y:0,vx:0,vy:0,r:7,val:5, kind:'small', t:0, tint:'#9ff3e4' }), 120);
+  const partPool  = makePool(()=>({ _alive:false, x:0,y:0,vx:0,vy:0,life:0.6, t:0, size:3, tint:'#fff', shape:0, rot:0, spin:0, alpha:1 }), 260);
+  const dmgPool   = makePool(()=>({ _alive:false, x:0,y:0,vy:-30,life:0.7,t:0, txt:'', alpha:1 }), 60);
+
+  // Director
+  let spawnAcc = 0;
+  let bossNext = 180;
+  let waveShownT = -999;
+
+  // Orbit weapon state
+  let orbitAngle = 0;
+
+  // Level-up offerings
+  let pendingChoices = [];
+
+  // ---------- UI Helpers ----------
+  function showScreen(el, show){
+    el.classList.toggle('show', !!show);
+  }
+  function setToggle(el, on){
+    el.classList.toggle('on', !!on);
+  }
+
+  function refreshToggles(){
+    setToggle(togSfx, settings.sfx);
+    setToggle(togReduce, settings.reducedMotion);
+    setToggle(togShake, settings.screenShake);
+    setToggle(togDmg, settings.damageNumbers);
+    setToggle(togSfx2, settings.sfx);
+    setToggle(togReduce2, settings.reducedMotion);
+    setToggle(togShake2, settings.screenShake);
+    setToggle(togDmg2, settings.damageNumbers);
+    bestTimeTxt.textContent = settings.bestTime ? formatTime(settings.bestTime) : '—';
+    bestLvTxt.textContent = settings.bestLevel ? String(settings.bestLevel) : '—';
+  }
+
+  function safeAudioUnlock(){
+    Audio.ensure();
+  }
+
+  // ---------- Upgrade / Build Player Stats ----------
+  function resetRun(){
+    enemyPool.clear(); projPool.clear(); gemPool.clear(); partPool.clear(); dmgPool.clear();
+    runTime = 0; wave = 1; kills = 0;
+    spawnAcc = 0; bossNext = 180; waveShownT = -999;
+    camX = camY = 0; shakeT = shakeMag = shakeX = shakeY = 0;
+    player.x = 0; player.y = 0;
+    player.vx = player.vy = 0;
+    player.maxHp = 100; player.hp = 100;
+    player.armor = 0;
+    player.regen = 0;
+    player.speed = 210;
+    player.pickup = 110;
+    player.might = 1.0;
+    player.cdr = 0.0;
+    player.luck = 0.0;
+    player.level = 1;
+    player.xp = 0;
+    player.xpNeed = 25;
+    player.ifr = 0;
+    player.flash = 0;
+    player.rerolls = 0;
+    player.weapons = [];
+    player.passives = [];
+
+    // Start with 1 weapon for immediate fun
+    giveWeapon('bolt');
+    // small starter passive
+    givePassive('pickup');
+
+    orbitAngle = 0;
+  }
+
+  function weaponLevel(id){
+    const w = player.weapons.find(w=>w.id===id);
+    return w ? w.lv : 0;
+  }
+  function passiveLevel(id){
+    const p = player.passives.find(p=>p.id===id);
+    return p ? p.lv : 0;
+  }
+
+  function recomputeStats(){
+    // base already on player; re-apply passives additively
+    let maxHp = 100;
+    let armor = 0;
+    let regen = 0;
+    let speed = 210;
+    let pickup = 110;
+    let might = 1.0;
+    let cdr = 0.0;
+
+    for(const p of player.passives){
+      const def = passiveDefs[p.id];
+      if(!def) continue;
+      for(let i=0;i<p.lv;i++){
+        const add = def.apply(i+1);
+        if(add.maxHp) maxHp += add.maxHp;
+        if(add.armor) armor += add.armor;
+        if(add.regen) regen += add.regen;
+        if(add.speed) speed += add.speed;
+        if(add.pickup) pickup += add.pickup;
+        if(add.might) might += add.might;
+        if(add.cdr) cdr += add.cdr;
+      }
+    }
+    player.maxHp = maxHp;
+    player.armor = armor;
+    player.regen = regen;
+    player.speed = speed;
+    player.pickup = pickup;
+    player.might = might;
+    player.cdr = clamp(cdr, 0, 0.75);
+
+    player.hp = clamp(player.hp, 0, player.maxHp);
+  }
+
+  function giveWeapon(id){
+    const def = weaponDefs[id];
+    if(!def) return false;
+    const w = player.weapons.find(x=>x.id===id);
+    if(w){
+      if(w.lv >= def.maxLv) return false;
+      w.lv++;
+      return true;
+    }
+    if(player.weapons.length >= 4) return false;
+    player.weapons.push({ id, lv:1, cd:0 });
+    return true;
+  }
+
+  function givePassive(id){
+    const def = passiveDefs[id];
+    if(!def) return false;
+    const p = player.passives.find(x=>x.id===id);
+    if(p){
+      if(p.lv >= def.maxLv) return false;
+      p.lv++;
+      recomputeStats();
+      return true;
+    }
+    if(player.passives.length >= 4) return false;
+    player.passives.push({ id, lv:1 });
+    recomputeStats();
+    return true;
+  }
+
+  // ---------- Level Up Choice Generation ----------
+  function buildChoicePool(){
+    const choices = [];
+    // weapon adds / upgrades
+    for(const id in weaponDefs){
+      const def = weaponDefs[id];
+      const lv = weaponLevel(id);
+      if(lv === 0 && player.weapons.length < 4){
+        choices.push({ kind:'weapon_add', id, weight: 1.0 + player.luck*0.3 });
+      }else if(lv > 0 && lv < def.maxLv){
+        choices.push({ kind:'weapon_up', id, weight: 1.25 });
+      }
+    }
+    // passives adds/upgrades
+    for(const id in passiveDefs){
+      const def = passiveDefs[id];
+      const lv = passiveLevel(id);
+      if(lv === 0 && player.passives.length < 4){
+        choices.push({ kind:'passive_add', id, weight: 1.0 });
+      }else if(lv > 0 && lv < def.maxLv){
+        choices.push({ kind:'passive_up', id, weight: 1.2 });
+      }
+    }
+    return choices;
+  }
+
+  function weightedPick(list, takenSet){
+    let total = 0;
+    for(const it of list){
+      const key = it.kind+':'+it.id;
+      if(takenSet && takenSet.has(key)) continue;
+      total += it.weight;
+    }
+    if(total <= 0) return null;
+    let r = Math.random()*total;
+    for(const it of list){
+      const key = it.kind+':'+it.id;
+      if(takenSet && takenSet.has(key)) continue;
+      r -= it.weight;
+      if(r <= 0) return it;
+    }
+    return null;
+  }
+
+  function makeChoices(){
+    const pool = buildChoicePool();
+    const out = [];
+    const taken = new Set();
+    for(let i=0;i<3;i++){
+      const pick = weightedPick(pool, taken);
+      if(!pick) break;
+      taken.add(pick.kind+':'+pick.id);
+      out.push(pick);
+    }
+    // if pool small, pad by allowing duplicates? (prefer not)
+    while(out.length < 3 && pool.length){
+      const pick = weightedPick(pool, null);
+      if(!pick) break;
+      out.push(pick);
+    }
+    return out;
+  }
+
+  function renderChoices(){
+    choiceList.innerHTML = '';
+    pendingChoices.forEach((c, idx)=>{
+      let icon='✨', name='Upgrade', desc='';
+
+      if(c.kind.startsWith('weapon')){
+        const def = weaponDefs[c.id];
+        const lv = weaponLevel(c.id);
+        icon = def.icon;
+        name = def.name;
+        const nextLv = (c.kind==='weapon_add') ? 1 : (lv+1);
+        desc = def.desc;
+        const tag = (c.kind==='weapon_add') ? 'New' : `LV ${lv} → ${nextLv}`;
+        const el = document.createElement('div');
+        el.className = 'choice';
+        el.innerHTML = `
+          <div class="icon">${icon}</div>
+          <div class="meta">
+            <div class="name">${name}</div>
+            <div class="desc">${desc}</div>
+          </div>
+          <div class="tag">${tag}</div>
+        `;
+        el.addEventListener('click', ()=>{
+          Audio.click();
+          applyChoice(c);
+        }, {passive:true});
+        choiceList.appendChild(el);
+        return;
+      }else{
+        const def = passiveDefs[c.id];
+        const lv = passiveLevel(c.id);
+        icon = def.icon;
+        name = def.name;
+        desc = def.desc;
+        const nextLv = (c.kind==='passive_add') ? 1 : (lv+1);
+        const tag = (c.kind==='passive_add') ? 'New' : `LV ${lv} → ${nextLv}`;
+        const el = document.createElement('div');
+        el.className = 'choice';
+        el.innerHTML = `
+          <div class="icon">${icon}</div>
+          <div class="meta">
+            <div class="name">${name}</div>
+            <div class="desc">${desc}</div>
+          </div>
+          <div class="tag">${tag}</div>
+        `;
+        el.addEventListener('click', ()=>{
+          Audio.click();
+          applyChoice(c);
+        }, {passive:true});
+        choiceList.appendChild(el);
+        return;
+      }
+    });
+
+    rerollTxt.textContent = String(player.rerolls);
+    btnReroll.style.opacity = player.rerolls>0 ? '1' : '0.5';
+  }
+
+  function openLevelUp(){
+    gameState = STATE.LEVEL;
+    pendingChoices = makeChoices();
+    // if somehow empty, just grant a small heal
+    if(pendingChoices.length === 0){
+      player.hp = clamp(player.hp + 20, 0, player.maxHp);
+      closeLevelUp();
+      return;
+    }
+    lvlBadge.textContent = `LV ${player.level}`;
+    renderChoices();
+    showScreen(screenLevel, true);
+  }
+
+  function closeLevelUp(){
+    showScreen(screenLevel, false);
+    gameState = STATE.PLAY;
+  }
+
+  function applyChoice(c){
+    if(c.kind==='weapon_add' || c.kind==='weapon_up'){
+      giveWeapon(c.id);
+    }else{
+      givePassive(c.id);
+    }
+    recomputeStats();
+    closeLevelUp();
+  }
+
+  // Reroll logic
+  btnReroll.addEventListener('click', ()=>{
+    safeAudioUnlock();
+    if(gameState !== STATE.LEVEL) return;
+    if(player.rerolls <= 0) return;
+    player.rerolls--;
+    pendingChoices = makeChoices();
+    renderChoices();
+    Audio.click();
+  }, {passive:true});
+
+  // ---------- Enemy spawning ----------
+  function enemyTemplate(type, t){
+    // Scale with time
+    const hpScale = 1 + (t/90) * 0.35;     // ~+35% per 90s
+    const spdScale = 1 + (t/120) * 0.20;   // ~+20% per 120s
+    const base = { r:12, spd:70, hp:20, dmg:9, tint:'#ffb3d9' };
+
+    if(type === 'runner'){
+      return { r:11, spd: 105*spdScale, hp: 18*hpScale, dmg: 8, tint:'#ff78b9' };
+    }
+    if(type === 'tank'){
+      return { r:16, spd: 58*spdScale, hp: 52*hpScale, dmg: 12, tint:'#bda7ff' };
+    }
+    if(type === 'swarm'){
+      return { r:9, spd: 90*spdScale, hp: 12*hpScale, dmg: 7, tint:'#9ff3e4' };
+    }
+    if(type === 'boss'){
+      return { r:30, spd: 68*spdScale, hp: 480*hpScale, dmg: 16, tint:'#ffe08a' };
+    }
+    return base;
+  }
+
+  function spawnEnemy(type='runner', boss=false){
+    const e = enemyPool.get();
+    e.type = type;
+    e.boss = boss;
+    e.t = 0;
+    e.hitCd = 0;
+
+    const tpl = enemyTemplate(type, runTime);
+    e.r = tpl.r;
+    e.spd = tpl.spd;
+    e.maxHp = tpl.hp;
+    e.hp = tpl.hp;
+    e.dmg = tpl.dmg;
+    e.tint = tpl.tint;
+
+    // Spawn around camera edges
+    const pad = 70;
+    const side = randi(0,3);
+    let sx = 0, sy = 0;
+    const cx = player.x, cy = player.y;
+    const halfW = W*0.5, halfH = H*0.5;
+    if(side===0){ sx = cx - halfW - pad; sy = cy + rand(-halfH, halfH); }
+    if(side===1){ sx = cx + halfW + pad; sy = cy + rand(-halfH, halfH); }
+    if(side===2){ sx = cx + rand(-halfW, halfW); sy = cy - halfH - pad; }
+    if(side===3){ sx = cx + rand(-halfW, halfW); sy = cy + halfH + pad; }
+    e.x = sx; e.y = sy;
+    e.vx = e.vy = 0;
+    return e;
+  }
+
+  function directorUpdate(dt){
+    // wave label each minute
+    const newWave = Math.floor(runTime / 60) + 1;
+    if(newWave !== wave){
+      wave = newWave;
+      waveShownT = runTime;
+    }
+
+    // spawn rate ramps up
+    const baseRate = 0.9; // enemies per second baseline
+    const rate = baseRate + (runTime/60)*0.25; // +0.25 per minute
+    spawnAcc += rate * dt;
+
+    // types unlock over time
+    const unlockTank = runTime > 45;
+    const unlockSwarm = runTime > 20;
+
+    while(spawnAcc >= 1){
+      spawnAcc -= 1;
+
+      // swarm groups sometimes
+      const roll = Math.random();
+      if(unlockSwarm && roll < 0.16){
+        const n = settings.reducedMotion ? randi(3,5) : randi(4,7);
+        for(let i=0;i<n;i++){
+          const ee = spawnEnemy('swarm', false);
+          ee.x += rand(-20,20); ee.y += rand(-20,20);
+        }
+      }else if(unlockTank && roll < 0.30){
+        spawnEnemy('tank', false);
+      }else{
+        spawnEnemy('runner', false);
+      }
+    }
+
+    // boss timer
+    if(runTime >= bossNext){
+      bossNext += 180;
+      const b = spawnEnemy('boss', true);
+      b.type = 'boss';
+      Audio.chest();
+      burst(player.x, player.y, 18, '#ffe08a', 1);
+    }
+  }
+
+  // ---------- Combat ----------
+  function findNearestEnemy(x,y, maxDist=999999){
+    let best = null;
+    let bd = maxDist*maxDist;
+    for(const e of enemyPool.used){
+      const dx = e.x - x, dy = e.y - y;
+      const d2 = dx*dx + dy*dy;
+      if(d2 < bd){
+        bd = d2; best = e;
+      }
+    }
+    return best;
+  }
+
+  function shootBolt(originX, originY, stats){
+    const target = findNearestEnemy(originX, originY, 900);
+    if(!target) return;
+    const dx = target.x - originX;
+    const dy = target.y - originY;
+    let [ux,uy] = vnorm(dx,dy);
+    // tiny random scatter for sparkle vibe
+    const jitter = 0.08;
+    const ang = Math.atan2(uy,ux) + rand(-jitter, jitter);
+    ux = Math.cos(ang); uy = Math.sin(ang);
+
+    const p = projPool.get();
+    p.x = originX; p.y = originY;
+    p.vx = ux * stats.spd;
+    p.vy = uy * stats.spd;
+    p.r = 6;
+    p.life = 1.15;
+    p.dmg = stats.dmg * player.might;
+    p.pierce = stats.pierce;
+    p.hit = 0;
+    p.tint = '#9ff3e4';
+    Audio.shoot();
+  }
+
+  function novaPulse(stats){
+    // Create a pulse "event" via particles + apply damage in radius instantly (with a slight ramp via visuals)
+    const rad = stats.radius;
+    const dmg = stats.dmg * player.might;
+    // apply damage to enemies within radius
+    for(const e of enemyPool.used){
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      const d = Math.hypot(dx,dy);
+      if(d <= rad + e.r){
+        damageEnemy(e, dmg, dx/d||0, dy/d||0, 120);
+      }
+    }
+    // big magic circle sparkle
+    magicCircle(player.x, player.y, rad, '#bda7ff');
+    Audio.shoot();
+  }
+
+  function damageEnemy(e, amount, kx=0, ky=0, kb=0){
+    e.hp -= amount;
+    // knockback
+    e.vx += kx * kb;
+    e.vy += ky * kb;
+
+    if(settings.damageNumbers){
+      const d = dmgPool.get();
+      d.x = e.x; d.y = e.y - e.r - 4;
+      d.vy = -38;
+      d.life = 0.7;
+      d.t = 0;
+      d.alpha = 1;
+      d.txt = String(Math.max(1, Math.floor(amount)));
+    }
+
+    if(e.hp <= 0){
+      killEnemy(e);
+    }else{
+      // small hit sparkles
+      burst(e.x, e.y, settings.reducedMotion ? 3 : 5, e.tint, 0);
+    }
+  }
+
+  function killEnemy(e){
+    kills++;
+    // drop gem(s)
+    const boss = e.boss;
+    if(boss){
+      dropGem(e.x, e.y, 'large');
+      dropGem(e.x+10, e.y, 'large');
+      dropGem(e.x-10, e.y, 'medium');
+      // rare heal
+      if(Math.random() < 0.5 + player.luck*0.15) dropGem(e.x, e.y+12, 'heal');
+      Audio.chest();
+      magicCircle(e.x, e.y, 90, '#ffe08a');
+    }else{
+      const r = Math.random();
+      if(r < 0.05 + player.luck*0.02) dropGem(e.x, e.y, 'medium');
+      else dropGem(e.x, e.y, 'small');
+      // small chance heal
+      if(Math.random() < 0.012 + player.luck*0.008) dropGem(e.x+rand(-6,6), e.y+rand(-6,6), 'heal');
+    }
+    // death pop
+    burst(e.x, e.y, settings.reducedMotion ? 6 : 10, e.tint, 1);
+    enemyPool.freeObj(e);
+  }
+
+  function dropGem(x,y, kind){
+    const g = gemPool.get();
+    g.x = x; g.y = y;
+    g.vx = rand(-30,30);
+    g.vy = rand(-30,30);
+    g.t = 0;
+    if(kind === 'small'){
+      g.r = 6; g.val = 6; g.kind='small'; g.tint='#9ff3e4';
+    }else if(kind === 'medium'){
+      g.r = 8; g.val = 14; g.kind='medium'; g.tint='#ffe08a';
+    }else if(kind === 'large'){
+      g.r = 10; g.val = 28; g.kind='large'; g.tint='#bda7ff';
+    }else if(kind === 'heal'){
+      g.r = 9; g.val = 0; g.kind='heal'; g.tint='#7dffb2';
+    }
+  }
+
+  // ---------- Particles / Pretty bits ----------
+  function burst(x,y, n, tint, big=0){
+    const count = settings.reducedMotion ? Math.max(2, Math.floor(n*0.55)) : n;
+    for(let i=0;i<count;i++){
+      const p = partPool.get();
+      p.x = x; p.y = y;
+      const a = rand(0, Math.PI*2);
+      const sp = rand(big?90:60, big?230:150);
+      p.vx = Math.cos(a)*sp;
+      p.vy = Math.sin(a)*sp;
+      p.life = rand(0.35, big?0.85:0.65);
+      p.t = 0;
+      p.size = rand(big?3:2, big?8:6);
+      p.tint = tint;
+      p.shape = Math.random()<0.5 ? 0 : 1; // 0 circle, 1 star-ish
+      p.rot = rand(0, Math.PI*2);
+      p.spin = rand(-5, 5);
+      p.alpha = 1;
+    }
+  }
+
+  function magicCircle(x,y, r, tint){
+    const ring = partPool.get();
+    ring.x = x; ring.y = y;
+    ring.vx = 0; ring.vy = 0;
+    ring.life = settings.reducedMotion ? 0.55 : 0.75;
+    ring.t = 0;
+    ring.size = r;
+    ring.tint = tint;
+    ring.shape = 2; // ring
+    ring.rot = 0;
+    ring.spin = 0;
+    ring.alpha = 1;
+
+    // sparkles
+    burst(x,y, settings.reducedMotion ? 8 : 14, tint, 1);
+  }
+
+  // ---------- Player Update ----------
+  function getMoveVector(){
+    // keyboard
+    let x=0,y=0;
+    if(keys.has('w') || keys.has('arrowup')) y -= 1;
+    if(keys.has('s') || keys.has('arrowdown')) y += 1;
+    if(keys.has('a') || keys.has('arrowleft')) x -= 1;
+    if(keys.has('d') || keys.has('arrowright')) x += 1;
+
+    // joystick dominates if active
+    if(joyState.active && (Math.abs(joyState.vx) + Math.abs(joyState.vy) > 0.001)){
+      x = joyState.vx;
+      y = joyState.vy;
+    }
+    const len = Math.hypot(x,y);
+    if(len > 1e-6){ x/=len; y/=len; }
+    return [x,y];
+  }
+
+  function playerUpdate(dt){
+    // regen
+    if(player.regen > 0 && player.hp > 0){
+      player.hp = clamp(player.hp + player.regen * dt, 0, player.maxHp);
+    }
+
+    // iframes / flash
+    player.ifr = Math.max(0, player.ifr - dt);
+    player.flash = Math.max(0, player.flash - dt);
+
+    const [mx,my] = getMoveVector();
+    const spd = player.speed;
+    player.vx = mx * spd;
+    player.vy = my * spd;
+
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    // camera follows
+    camX = player.x;
+    camY = player.y;
+
+    // Weapons update
+    for(const w of player.weapons){
+      const def = weaponDefs[w.id];
+      if(!def) continue;
+      if(w.id === 'orbit'){
+        // orbit handled in render + collision
+        continue;
+      }
+      if(w.id === 'bolt'){
+        const s = def.scale(w.lv, def.base);
+        const cd = s.cd * (1 - player.cdr);
+        w.cd -= dt;
+        if(w.cd <= 0){
+          w.cd += cd;
+          for(let i=0;i<s.count;i++){
+            shootBolt(player.x, player.y, s);
+          }
+        }
+      }
+      if(w.id === 'nova'){
+        const s = def.scale(w.lv, def.base);
+        const cd = s.cd * (1 - player.cdr);
+        w.cd -= dt;
+        if(w.cd <= 0){
+          w.cd += cd;
+          novaPulse(s);
+        }
+      }
+    }
+
+    // orbit angle
+    orbitAngle += dt * 2.3;
+
+    // orbit weapon collisions
+    const orbitW = player.weapons.find(w=>w.id==='orbit');
+    if(orbitW){
+      const def = weaponDefs.orbit;
+      const s = def.scale(orbitW.lv, def.base);
+      const blades = s.blades;
+      for(let i=0;i<blades;i++){
+        const a = orbitAngle * s.speed + (i*(Math.PI*2/blades));
+        const bx = player.x + Math.cos(a)*s.radius;
+        const by = player.y + Math.sin(a)*s.radius;
+        const br = 10;
+        // hit nearby enemies
+        for(const e of enemyPool.used){
+          const dx = e.x - bx, dy = e.y - by;
+          const rr = e.r + br;
+          if(dx*dx + dy*dy <= rr*rr){
+            // apply small continuous damage but throttle via per-enemy cooldown
+            e.hitCd = (e.hitCd||0) - dt;
+            if(e.hitCd <= 0){
+              e.hitCd = 0.12;
+              const d = Math.hypot(dx,dy) || 1;
+              damageEnemy(e, s.dmg * player.might, dx/d, dy/d, 110);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // ---------- Projectiles Update ----------
+  function projUpdate(dt){
+    for(const p of [...projPool.used]){
+      p.life -= dt;
+      if(p.life <= 0){
+        projPool.freeObj(p);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      // collide with enemies (simple loop; ok for demo)
+      for(const e of enemyPool.used){
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        const rr = e.r + p.r;
+        if(dx*dx + dy*dy <= rr*rr){
+          // hit
+          const d = Math.hypot(dx,dy) || 1;
+          damageEnemy(e, p.dmg, dx/d, dy/d, 140);
+          if(p.pierce > 0){
+            p.pierce--;
+            burst(p.x,p.y, settings.reducedMotion?1:2, '#9ff3e4', 0);
+          }else{
+            burst(p.x,p.y, settings.reducedMotion?2:4, '#9ff3e4', 0);
+            projPool.freeObj(p);
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  // ---------- Enemy Update ----------
+  function enemyUpdate(dt){
+    // mild separation to reduce clumping (cheap)
+    // build bucket map
+    const buckets = new Map();
+    for(const e of enemyPool.used){
+      const [ix,iy] = bucketIndex(e.x,e.y);
+      const k = bkey(ix,iy);
+      let arr = buckets.get(k);
+      if(!arr){ arr=[]; buckets.set(k,arr); }
+      arr.push(e);
+    }
+
+    for(const e of enemyPool.used){
+      e.t += dt;
+
+      // seek player
+      let dx = player.x - e.x;
+      let dy = player.y - e.y;
+      const d = Math.hypot(dx,dy) || 1;
+      let ux = dx/d, uy = dy/d;
+
+      // separation
+      const [ix,iy] = bucketIndex(e.x,e.y);
+      let sepX=0, sepY=0, sepN=0;
+      for(let ox=-1; ox<=1; ox++){
+        for(let oy=-1; oy<=1; oy++){
+          const k = bkey(ix+ox, iy+oy);
+          const arr = buckets.get(k);
+          if(!arr) continue;
+          for(const o of arr){
+            if(o===e) continue;
+            const sx = e.x - o.x;
+            const sy = e.y - o.y;
+            const dd = sx*sx + sy*sy;
+            const min = (e.r + o.r) * 0.9;
+            if(dd > 0.0001 && dd < min*min){
+              const inv = 1/Math.sqrt(dd);
+              sepX += sx*inv;
+              sepY += sy*inv;
+              sepN++;
+            }
+          }
+        }
+      }
+      if(sepN>0){
+        sepX /= sepN; sepY /= sepN;
+        const sLen = Math.hypot(sepX,sepY) || 1;
+        sepX/=sLen; sepY/=sLen;
+        ux = lerp(ux, ux + sepX*0.85, 0.6);
+        uy = lerp(uy, uy + sepY*0.85, 0.6);
+        const uLen = Math.hypot(ux,uy) || 1;
+        ux/=uLen; uy/=uLen;
+      }
+
+      // integrate velocity with damping
+      const targetVx = ux * e.spd;
+      const targetVy = uy * e.spd;
+      e.vx = lerp(e.vx, targetVx, 0.18);
+      e.vy = lerp(e.vy, targetVy, 0.18);
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+
+      // contact damage
+      const px = player.x, py = player.y;
+      const cdx = e.x - px, cdy = e.y - py;
+      const rr = e.r + player.r;
+      if(cdx*cdx + cdy*cdy <= rr*rr){
+        if(player.ifr <= 0){
+          const raw = e.dmg;
+          const dealt = Math.max(1, raw - player.armor);
+          player.hp = clamp(player.hp - dealt, 0, player.maxHp);
+          player.ifr = 0.55;
+          player.flash = 0.18;
+          Audio.hurt();
+          if(settings.screenShake && !settings.reducedMotion){
+            shakeT = 0.18;
+            shakeMag = 6 + Math.min(10, dealt*0.4);
+          }else if(settings.screenShake){
+            shakeT = 0.12;
+            shakeMag = 4;
+          }
+          // knockback player
+          const dd = Math.hypot(cdx,cdy) || 1;
+          const kx = cdx/dd, ky = cdy/dd;
+          player.x -= kx * 20;
+          player.y -= ky * 20;
+        }
+      }
+    }
+  }
+
+  // ---------- Gems Update ----------
+  function gemUpdate(dt){
+    const pr = player.pickup;
+    const pr2 = pr*pr;
+    for(const g of [...gemPool.used]){
+      g.t += dt;
+      // friction
+      g.vx *= Math.pow(0.02, dt);
+      g.vy *= Math.pow(0.02, dt);
+
+      const dx = player.x - g.x;
+      const dy = player.y - g.y;
+      const d2 = dx*dx + dy*dy;
+      if(d2 < pr2){
+        const d = Math.sqrt(d2) || 1;
+        const ux = dx/d, uy = dy/d;
+        const pull = lerp(260, 900, clamp((pr - d)/pr, 0, 1));
+        g.vx += ux * pull * dt;
+        g.vy += uy * pull * dt;
+      }
+
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+
+      // collect
+      const rr = g.r + player.r;
+      if(d2 <= rr*rr){
+        if(g.kind === 'heal'){
+          player.hp = clamp(player.hp + 22, 0, player.maxHp);
+          burst(player.x, player.y, settings.reducedMotion?5:9, '#7dffb2', 0);
+          Audio.pickup();
+        }else{
+          player.xp += g.val;
+          Audio.pickup();
+          burst(g.x, g.y, settings.reducedMotion?2:4, g.tint, 0);
+          while(player.xp >= player.xpNeed){
+            player.xp -= player.xpNeed;
+            player.level++;
+            player.xpNeed = Math.floor(25 + player.level*7 + Math.pow(player.level, 1.35)*1.4);
+
+            // reroll every 5 levels
+            if(player.level % 5 === 0) player.rerolls++;
+
+            Audio.levelup();
+            magicCircle(player.x, player.y, 74, '#ffb3d9');
+            openLevelUp();
+            break; // stop extra processing until user picks
+          }
+        }
+        gemPool.freeObj(g);
+      }
+    }
+  }
+
+  // ---------- Particles Update ----------
+  function partUpdate(dt){
+    for(const p of [...partPool.used]){
+      p.t += dt;
+      p.life -= dt;
+      if(p.life <= 0){
+        partPool.freeObj(p);
+        continue;
+      }
+      p.vx *= Math.pow(0.06, dt);
+      p.vy *= Math.pow(0.06, dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.spin * dt;
+      p.alpha = clamp(p.life / Math.max(0.001, (p.life + p.t)), 0, 1); // nice fade; cheap
+    }
+  }
+
+  function dmgUpdate(dt){
+    for(const d of [...dmgPool.used]){
+      d.t += dt;
+      d.life -= dt;
+      if(d.life <= 0){
+        dmgPool.freeObj(d);
+        continue;
+      }
+      d.y += d.vy * dt;
+      d.alpha = clamp(d.life/0.35, 0, 1);
+    }
+  }
+
+  // ---------- Rendering ----------
+  function drawBackground(){
+    // cute pastel "starmap tiles" scrolling with camera
+    const tile = 90;
+    const ox = (-camX % tile + tile) % tile;
+    const oy = (-camY % tile + tile) % tile;
+
+    ctx.save();
+    ctx.globalAlpha = 1;
+
+    // soft gradient wash
+    const g = ctx.createRadialGradient(W*0.3, H*0.2, 40, W*0.5, H*0.5, Math.max(W,H)*0.85);
+    g.addColorStop(0, 'rgba(255,120,185,0.10)');
+    g.addColorStop(0.45,'rgba(189,167,255,0.08)');
+    g.addColorStop(1, 'rgba(0,0,0,0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    // tile sparkles
+    ctx.lineWidth = 1;
+    for(let x = -tile; x < W+tile; x += tile){
+      for(let y = -tile; y < H+tile; y += tile){
+        const px = x + ox;
+        const py = y + oy;
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.beginPath();
+        ctx.roundRect(px+10, py+10, tile-20, tile-20, 14);
+        ctx.stroke();
+
+        // little star
+        const sx = px + 20 + (Math.sin((px+py)*0.01 + runTime*0.7)*6);
+        const sy = py + 22 + (Math.cos((px-py)*0.01 + runTime*0.6)*6);
+        ctx.fillStyle = 'rgba(255,224,138,0.12)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.2, 0, Math.PI*2);
+        ctx.fill();
+
+        // heart sparkle occasionally
+        if(((x/tile + y/tile) & 3) === 0){
+          ctx.fillStyle = 'rgba(255,179,217,0.10)';
+          ctx.beginPath();
+          ctx.arc(px+tile-24, py+26, 1.8, 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function worldToScreen(x,y){
+    const sx = (x - camX) + W*0.5 + shakeX;
+    const sy = (y - camY) + H*0.5 + shakeY;
+    return [sx,sy];
+  }
+
+  function drawCircleGlow(x,y,r, fill, glow, alpha=1){
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = fill;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function drawPlayer(){
+    const [sx,sy] = worldToScreen(player.x, player.y);
+    const pulse = 1 + Math.sin(runTime*4)*0.03;
+
+    ctx.save();
+    // outer glow
+    ctx.globalAlpha = 0.9;
+    ctx.shadowColor = 'rgba(255,120,185,0.9)';
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = 'rgba(255,179,217,0.85)';
+    ctx.beginPath();
+    ctx.arc(sx,sy, player.r*pulse, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // inner core
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.beginPath();
+    ctx.arc(sx,sy, player.r*0.55, 0, Math.PI*2);
+    ctx.fill();
+
+    // little crown spark
+    ctx.fillStyle = 'rgba(255,224,138,0.85)';
+    ctx.beginPath();
+    ctx.arc(sx+player.r*0.35, sy-player.r*0.55, 2.2, 0, Math.PI*2);
+    ctx.fill();
+
+    // hit flash
+    if(player.flash > 0){
+      ctx.globalAlpha = 0.6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(sx,sy, player.r*1.2, 0, Math.PI*2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawEnemies(){
+    for(const e of enemyPool.used){
+      const [sx,sy] = worldToScreen(e.x, e.y);
+      const bob = Math.sin((e.t*4) + (e.x+e.y)*0.01) * (e.boss?1.2:0.7);
+      const rr = e.r;
+
+      // body glow
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.shadowColor = e.tint;
+      ctx.shadowBlur = e.boss ? 24 : 18;
+      ctx.fillStyle = e.boss ? 'rgba(0,0,0,0.40)' : 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.arc(sx,sy+bob, rr*1.02, 0, Math.PI*2);
+      ctx.fill();
+
+      // colored ring
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = e.boss ? 4 : 3;
+      ctx.strokeStyle = e.boss ? 'rgba(255,224,138,0.9)' : 'rgba(255,255,255,0.20)';
+      ctx.beginPath();
+      ctx.arc(sx,sy+bob, rr*0.95, 0, Math.PI*2);
+      ctx.stroke();
+
+      // fill
+      ctx.fillStyle = e.tint;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(sx,sy+bob, rr*0.75, 0, Math.PI*2);
+      ctx.fill();
+
+      // HP bar for boss
+      if(e.boss){
+        const w = 56;
+        const h = 6;
+        const t = clamp(e.hp / e.maxHp, 0, 1);
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = 'rgba(0,0,0,0.30)';
+        ctx.fillRect(sx - w/2, sy - rr - 16, w, h);
+        ctx.fillStyle = 'rgba(255,120,185,0.9)';
+        ctx.fillRect(sx - w/2, sy - rr - 16, w*t, h);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function drawProjectiles(){
+    for(const p of projPool.used){
+      const [sx,sy] = worldToScreen(p.x, p.y);
+      // wand/bow-like sparkle projectile
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.shadowColor = 'rgba(159,243,228,0.9)';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = 'rgba(159,243,228,0.85)';
+      ctx.beginPath();
+      ctx.arc(sx,sy, p.r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // little trail
+      ctx.globalAlpha = 0.25;
+      ctx.strokeStyle = 'rgba(255,179,217,0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx,sy);
+      ctx.lineTo(sx - p.vx*0.02, sy - p.vy*0.02);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  function drawGems(){
+    for(const g of gemPool.used){
+      const [sx,sy] = worldToScreen(g.x, g.y);
+      const tw = 1 + Math.sin((g.t*6) + (g.x+g.y)*0.02)*0.08;
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.shadowColor = g.tint;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = g.tint;
+      ctx.beginPath();
+      ctx.arc(sx,sy, g.r*tw, 0, Math.PI*2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // tiny sparkle mark
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.arc(sx+g.r*0.28, sy-g.r*0.28, 1.5, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawOrbit(){
+    const orbitW = player.weapons.find(w=>w.id==='orbit');
+    if(!orbitW) return;
+    const def = weaponDefs.orbit;
+    const s = def.scale(orbitW.lv, def.base);
+    const blades = s.blades;
+
+    for(let i=0;i<blades;i++){
+      const a = orbitAngle * s.speed + (i*(Math.PI*2/blades));
+      const bx = player.x + Math.cos(a)*s.radius;
+      const by = player.y + Math.sin(a)*s.radius;
+      const [sx,sy] = worldToScreen(bx,by);
+
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.shadowColor = 'rgba(255,120,185,0.85)';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = 'rgba(255,120,185,0.75)';
+      ctx.beginPath();
+      ctx.arc(sx,sy, 10, 0, Math.PI*2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // highlight
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      ctx.arc(sx+3, sy-3, 2.2, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawParticles(){
+    for(const p of partPool.used){
+      const [sx,sy] = worldToScreen(p.x, p.y);
+      const t = p.t;
+      const life = Math.max(0.0001, p.life + p.t);
+      const fade = clamp(p.life / life, 0, 1);
+
+      ctx.save();
+      if(p.shape === 2){
+        // ring (magic circle)
+        const rr = lerp(p.size*0.5, p.size, 1 - fade);
+        ctx.globalAlpha = 0.55 * fade;
+        ctx.strokeStyle = p.tint;
+        ctx.lineWidth = settings.reducedMotion ? 2 : 3;
+        ctx.shadowColor = p.tint;
+        ctx.shadowBlur = settings.reducedMotion ? 10 : 18;
+        ctx.beginPath();
+        ctx.arc(sx,sy, rr, 0, Math.PI*2);
+        ctx.stroke();
+        // inner runes
+        ctx.globalAlpha = 0.18 * fade;
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.arc(sx,sy, rr*0.72, 0, Math.PI*2);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+
+      ctx.globalAlpha = 0.85 * fade;
+      ctx.shadowColor = p.tint;
+      ctx.shadowBlur = settings.reducedMotion ? 8 : 14;
+      ctx.fillStyle = p.tint;
+
+      if(p.shape === 0){
+        ctx.beginPath();
+        ctx.arc(sx,sy, p.size, 0, Math.PI*2);
+        ctx.fill();
+      }else{
+        // simple star-ish diamond
+        const s = p.size;
+        ctx.translate(sx,sy);
+        ctx.rotate(p.rot);
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s*0.7, 0);
+        ctx.lineTo(0, s);
+        ctx.lineTo(-s*0.7, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawDamage(){
+    if(!settings.damageNumbers) return;
+    ctx.save();
+    ctx.font = '800 14px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for(const d of dmgPool.used){
+      const [sx,sy] = worldToScreen(d.x, d.y);
+      ctx.globalAlpha = d.alpha;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.shadowColor = 'rgba(255,120,185,0.8)';
+      ctx.shadowBlur = 10;
+      ctx.fillText(d.txt, sx, sy);
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+
+  function drawWaveToast(){
+    const t = runTime - waveShownT;
+    if(t < 0 || t > 2.2) return;
+    const a = t < 0.35 ? (t/0.35) : (t>1.8 ? clamp((2.2 - t)/0.4,0,1) : 1);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = '900 26px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(189,167,255,0.9)';
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(`✨ Wave ${wave} ✨`, W*0.5, H*0.22);
+    ctx.restore();
+  }
+
+  function render(){
+    ctx.clearRect(0,0,W,H);
+
+    // shake update
+    if(shakeT > 0){
+      shakeT -= dt;
+      const k = clamp(shakeT/0.2, 0, 1);
+      const mag = shakeMag * k;
+      if(settings.screenShake){
+        shakeX = rand(-mag, mag);
+        shakeY = rand(-mag, mag);
+      }else{
+        shakeX = shakeY = 0;
+      }
+    }else{
+      shakeX = shakeY = 0;
+    }
+
+    drawBackground();
+    drawGems();
+    drawProjectiles();
+    drawEnemies();
+    drawOrbit();
+    drawPlayer();
+    drawParticles();
+    drawDamage();
+    drawWaveToast();
+  }
+
+  // ---------- HUD Update ----------
+  function updateHUD(){
+    hpTxt.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+    hpBar.style.width = `${clamp(player.hp/player.maxHp, 0, 1)*100}%`;
+    lvTxt.textContent = String(player.level);
+    xpBar.style.width = `${clamp(player.xp/player.xpNeed, 0, 1)*100}%`;
+    timeTxt.textContent = formatTime(runTime);
+    waveTxt.textContent = `Wave ${wave}`;
+    killsTxt.textContent = String(kills);
+
+    if(gameState === STATE.PAUSE){
+      pauseWaveBadge.textContent = `Wave ${wave}`;
+    }
+  }
+
+  // ---------- Game flow ----------
+  function setState(s){
+    gameState = s;
+    showScreen(screenTitle, s===STATE.TITLE);
+    showScreen(screenPause, s===STATE.PAUSE);
+    showScreen(screenSettings, s===STATE.SETTINGS);
+    showScreen(screenOver, s===STATE.OVER);
+    // level screen controlled separately by open/close
+  }
+
+  function startRun(){
+    safeAudioUnlock();
+    resetRun();
+    recomputeStats();
+    setState(STATE.PLAY);
+    showScreen(screenLevel, false);
+    showScreen(screenOver, false);
+    showScreen(screenPause, false);
+  }
+
+  function endRun(victory=false){
+    // stats + save best
+    if(runTime > settings.bestTime) settings.bestTime = Math.floor(runTime);
+    if(player.level > settings.bestLevel) settings.bestLevel = player.level;
+    saveSettings();
+    refreshToggles();
+
+    const vibe = victory ? 'Victory!' : 'Game Over';
+    document.getElementById('overBadge').textContent = vibe;
+    overStats.innerHTML =
+      `Time: <b>${formatTime(runTime)}</b><br>` +
+      `Level: <b>${player.level}</b> · Kills: <b>${kills}</b><br>` +
+      `Weapons: <b>${player.weapons.map(w=>`${weaponDefs[w.id].name} (LV ${w.lv})`).join(', ')}</b><br>` +
+      `Passives: <b>${player.passives.map(p=>`${passiveDefs[p.id].name} (LV ${p.lv})`).join(', ') || '—'}</b>`;
+
+    setState(STATE.OVER);
+  }
+
+  // ---------- UI Wiring ----------
+  function bindToggle(el, key){
+    el.addEventListener('click', ()=>{
+      safeAudioUnlock();
+      settings[key] = !settings[key];
+      saveSettings();
+      refreshToggles();
+      Audio.click();
+    }, {passive:true});
+  }
+  bindToggle(togSfx, 'sfx');
+  bindToggle(togReduce, 'reducedMotion');
+  bindToggle(togShake, 'screenShake');
+  bindToggle(togDmg, 'damageNumbers');
+  bindToggle(togSfx2, 'sfx');
+  bindToggle(togReduce2, 'reducedMotion');
+  bindToggle(togShake2, 'screenShake');
+  bindToggle(togDmg2, 'damageNumbers');
+
+  btnStart.addEventListener('click', ()=>{ Audio.click(); startRun(); }, {passive:true});
+  btnHow.addEventListener('click', ()=>{
+    Audio.click();
+    alert(
+      "Controls:\\n" +
+      "• Desktop: WASD / Arrow keys\\n" +
+      "• Mobile: touch + drag anywhere to spawn a movement stick\\n\\n" +
+      "Gameplay:\\n" +
+      "• Attacks happen automatically\\n" +
+      "• Collect sparkles to level up\\n" +
+      "• Pick 1 of 3 upgrades (reroll every 5 levels)"
+    );
+  }, {passive:true});
+
+  btnPause.addEventListener('click', ()=>{
+    safeAudioUnlock();
+    if(gameState !== STATE.PLAY) return;
+    Audio.click();
+    setState(STATE.PAUSE);
+  }, {passive:true});
+
+  btnSettings.addEventListener('click', ()=>{
+    safeAudioUnlock();
+    Audio.click();
+    if(gameState === STATE.PLAY) setState(STATE.SETTINGS);
+    else if(gameState === STATE.TITLE) setState(STATE.SETTINGS);
+    else if(gameState === STATE.PAUSE) setState(STATE.SETTINGS);
+  }, {passive:true});
+
+  btnCloseSettings.addEventListener('click', ()=>{
+    safeAudioUnlock();
+    Audio.click();
+    // return to pause if paused, otherwise title if title, else play
+    if(runTime > 0 && player.hp > 0 && (gameState === STATE.SETTINGS)){
+      setState(STATE.PLAY);
+    }else{
+      setState(STATE.TITLE);
+    }
+  }, {passive:true});
+
+  btnResume.addEventListener('click', ()=>{ Audio.click(); setState(STATE.PLAY); }, {passive:true});
+  btnRestart.addEventListener('click', ()=>{ Audio.click(); startRun(); }, {passive:true});
+  btnQuit.addEventListener('click', ()=>{ Audio.click(); setState(STATE.TITLE); }, {passive:true});
+
+  btnOverRestart.addEventListener('click', ()=>{ Audio.click(); startRun(); }, {passive:true});
+  btnOverTitle.addEventListener('click', ()=>{ Audio.click(); setState(STATE.TITLE); }, {passive:true});
+
+  btnDebug.addEventListener('click', ()=>{
+    Audio.click();
+    dbg.classList.toggle('show');
+  }, {passive:true});
+
+  // ---------- Win condition (optional 10 min) ----------
+  const WIN_TIME = 600;
+
+  // ---------- Main Loop ----------
+  function loop(t){
+    requestAnimationFrame(loop);
+    const now = t * 0.001;
+    dt = Math.min(0.033, now - (lastT || now));
+    lastT = now;
+
+    if(gameState === STATE.PLAY){
+      runTime += dt;
+
+      directorUpdate(dt);
+      playerUpdate(dt);
+      enemyUpdate(dt);
+      projUpdate(dt);
+      gemUpdate(dt);
+      partUpdate(dt);
+      dmgUpdate(dt);
+
+      // lose/win
+      if(player.hp <= 0){
+        endRun(false);
+      }else if(runTime >= WIN_TIME){
+        endRun(true);
+      }
+    }else{
+      // still animate particles gently on menus (cute)
+      if(gameState === STATE.TITLE){
+        // idle sparkle drift
+        if(!settings.reducedMotion && Math.random() < 0.08){
+          const x = camX + rand(-W*0.3, W*0.3);
+          const y = camY + rand(-H*0.3, H*0.3);
+          burst(x,y, 2, Math.random()<0.5 ? '#ffb3d9' : '#bda7ff', 0);
+        }
+      }
+      partUpdate(dt);
+      dmgUpdate(dt);
+    }
+
+    // render always for smoothness
+    render();
+    updateHUD();
+
+    if(dbg.classList.contains('show')){
+      const fps = dt > 0 ? (1/dt) : 0;
+      dbg.textContent =
+        `fps: ${fps.toFixed(0)}\n`+
+        `time: ${formatTime(runTime)}\n`+
+        `wave: ${wave}\n`+
+        `enemies: ${enemyPool.used.length}\n`+
+        `projectiles: ${projPool.used.length}\n`+
+        `gems: ${gemPool.used.length}\n`+
+        `particles: ${partPool.used.length}\n`+
+        `lv: ${player.level} xp: ${Math.floor(player.xp)}/${player.xpNeed}\n`+
+        `hp: ${Math.floor(player.hp)}/${player.maxHp} armor:${player.armor}\n`+
+        `weapons: ${player.weapons.map(w=>w.id+':'+w.lv).join(' ')}\n`+
+        `passives: ${player.passives.map(p=>p.id+':'+p.lv).join(' ')}`;
+    }
+  }
+
+  // ---------- Start ----------
+  refreshToggles();
+  resetRun(); // so background/cam stable
+  setState(STATE.TITLE);
+  requestAnimationFrame(loop);
+
+  // ---------- Small DX: canvas roundRect polyfill ----------
+  if(!CanvasRenderingContext2D.prototype.roundRect){
+    CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r){
+      r = Math.min(r, w/2, h/2);
+      this.beginPath();
+      this.moveTo(x+r, y);
+      this.arcTo(x+w, y, x+w, y+h, r);
+      this.arcTo(x+w, y+h, x, y+h, r);
+      this.arcTo(x, y+h, x, y, r);
+      this.arcTo(x, y, x+w, y, r);
+      this.closePath();
+      return this;
+    };
+  }
+})();
+</script>
+</body>
+</html>
